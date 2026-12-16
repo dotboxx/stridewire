@@ -1,0 +1,6 @@
+.secretos.env
+.conector.txt
+.env*
+!.env.example
+.vercel
+node_modules

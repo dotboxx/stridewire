@@ -1,0 +1,17 @@
+# Secretos: nunca a GitHub
+.secretos.env
+.conector.txt
+.env
+.env.*
+!.env.example
+*.der
+*.pem
+
+# Generados
+node_modules/
+.vercel/
+reloj/bin/
+reloj/resources/settings/properties.xml
+reloj/.manifest.build.xml
+reloj/.build.jungle
+app-claude/vida-fit.html

@@ -1,0 +1,16 @@
+{
+  "name": "reloj-ia-puente",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Puente entre la app Vida Fit de Claude y el reloj Garmin",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@garmin/fitsdk": "21.223.0",
+    "@vercel/blob": "2.9.0"
+  }
+}

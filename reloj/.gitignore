@@ -1,0 +1,4 @@
+bin/
+resources/settings/properties.xml
+.manifest.build.xml
+.build.jungle

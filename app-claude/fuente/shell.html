@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vida Fit</title>
+<meta name="claude:search" content="App de vida fit que junta un rastreador de comidas y macros con un panel de running con datos de Garmin. Una barra arriba cambia entre Comida y Running; cada una conserva sus pestañas, su coach y su historial. Envía un resumen del día (calorías que quedan, macros y el entreno de hoy) a un reloj Garmin. Parecido a MyFitnessPal junto con Garmin Connect o Strava.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Doto:wght@800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--vf-bar:calc(48px + env(safe-area-inset-top,0px));
+  --bg:light-dark(#ECEDF0,#0B0D11);--surface:light-dark(#F9FAFB,#14171D);--ink:light-dark(#0E1116,#EEF1F5);--ink-2:light-dark(#5C6370,#A1A8B5);--accent:light-dark(#1F5EFF,#4D82FF);--good:light-dark(#12A150,#3DD68C);--warn:light-dark(#D97706,#FFB224)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+.vf-bar{position:sticky;top:0;z-index:30;height:var(--vf-bar);padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vf-bar b{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.vf-sw{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--surface);margin-left:auto}
+.vf-sw button{border:0;background:none;color:var(--ink-2);font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:0 16px;border-radius:999px;cursor:pointer}
+.vf-sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vf-sw button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vf-sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.vf-sync i{width:8px;height:8px;border-radius:50%;background:var(--ink-2)}
+.vf-sync.ok i{background:var(--good)}.vf-sync.err i{background:var(--warn)}
+.vf-host[hidden]{display:none!important}
+@media(max-width:520px){.vf-bar b{display:none}.vf-sw{margin-left:0}.vf-sync{margin-left:auto}.vf-sync span{display:none}}
+</style>
+</head>
+<body>
+<div class="vf-bar">
+  <b>Vida Fit</b>
+  <div class="vf-sw" role="group" aria-label="Cambiar de app">
+    <button id="sw-macros" aria-pressed="true">Comida</button>
+    <button id="sw-running" aria-pressed="false">Running</button>
+  </div>
+  <div class="vf-sync" id="vfSync" title="Estado del envío al reloj"><i></i><span id="vfSyncTxt">Reloj</span></div>
+</div>
+<div class="vf-host" id="app-macros"></div>
+<div class="vf-host" id="app-running" hidden></div>
+<!--TEMPLATES-->
+<!--CONFIG-->
+<script>
+{
+/* Conector puente en Vercel. Debe llamarse igual que el conector que agregues en claude.ai. */
+const BRIDGE = window.VF_CONFIG.conectores.reloj, BRIDGE_TOOL = "guardar_resumen";
+const APPS = ["macros", "running"];
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const ROUTED = new Set(["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click", "touchstart", "touchend"]);
+const html = document.documentElement;
+
+const VF = window.VF = { api: {} };
+
+/* Cada app ve su contenedor como si fuera el documento. */
+for (const name of APPS) {
+  const host = document.getElementById("app-" + name);
+  const root = host.attachShadow({ mode: "open" });
+  root.appendChild(document.getElementById("tpl-" + name).content.cloneNode(true));
+  if (html.dataset.theme) host.dataset.theme = html.dataset.theme;
+}
+VF.doc = name => {
+  const host = document.getElementById("app-" + name), root = host.shadowRoot, body = root.querySelector(".vf-body");
+  return new Proxy(document, { get(t, p) {
+    switch (p) {
+      case "getElementById": return id => root.getElementById(id);
+      case "querySelector": return s => root.querySelector(s);
+      case "querySelectorAll": return s => root.querySelectorAll(s);
+      case "documentElement": return host;
+      case "body": return body;
+      case "activeElement": return root.activeElement;
+      case "addEventListener": return (ty, fn, o) => (ROUTED.has(ty) ? root : document).addEventListener(ty, fn, o);
+      case "removeEventListener": return (ty, fn, o) => (ROUTED.has(ty) ? root : document).removeEventListener(ty, fn, o);
+    }
+    const v = Reflect.get(t, p);
+    return typeof v === "function" ? v.bind(t) : v;
+  }});
+};
+
+/* Tema: lo que ponga claude.ai o cualquiera de las dos apps se aplica a las dos. */
+const hosts = APPS.map(n => document.getElementById("app-" + n));
+const setTheme = th => { for (const el of [html, ...hosts]) { if ((el.dataset.theme || "") !== (th || "")) { if (th) el.dataset.theme = th; else delete el.dataset.theme; } } };
+const themeObs = new MutationObserver(ms => { for (const m of ms) { setTheme(m.target.dataset.theme); break; } });
+for (const el of [html, ...hosts]) themeObs.observe(el, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* Cambiar de app */
+function show(name) {
+  for (const n of APPS) {
+    document.getElementById("app-" + n).hidden = n !== name;
+    document.getElementById("sw-" + n).setAttribute("aria-pressed", String(n === name));
+  }
+  ls.set("vf-app", name);
+  window.dispatchEvent(new Event("resize"));
+}
+for (const n of APPS) document.getElementById("sw-" + n).onclick = () => { show(n); window.scrollTo(0, 0); };
+show(APPS.includes(ls.get("vf-app")) ? ls.get("vf-app") : "macros");
+
+/* ===== Resumen del día para el reloj ===== */
+const r = Math.round;
+function buildSummary() {
+  const M = VF.api.macros, R = VF.api.running;
+  if (!M || !M.ready()) return null;
+  const day = M.today(), t = M.totals(day), T = M.dayTargets(day);
+  const items = M.dayItems(day);
+  const comidas = M.meals.map(m => ({ nombre: m.label, kcal: items.filter(i => i.meal === m.id).reduce((a, i) => a + (Number(i.cal) || 0), 0) })).filter(m => m.kcal > 0);
+  const w = M.weights(), wk = Object.keys(w).filter(k => k <= day).sort().pop();
+  let entreno = [], semana = [];
+  if (R) {
+    const plan = R.plans()[R.monday(day)];
+    entreno = (plan && plan.days ? plan.days : []).filter(d => d.fecha === day).map(d => ({
+      tipo: d.tipo, titulo: d.titulo || (R.kinds[d.tipo] || R.kinds.otro)[0], km: d.km || 0, detalle: d.detalle || "", pasos: (d.pasos || []).slice(0, 8)
+    }));
+    // Lo que queda de esta semana y la próxima, para descargar los entrenos al reloj
+    const sig = new Date(R.monday(day) + "T12:00:00Z"); sig.setUTCDate(sig.getUTCDate() + 7);
+    for (const mon of [R.monday(day), sig.toISOString().slice(0, 10)]) {
+      const p = R.plans()[mon];
+      for (const d of (p && p.days ? p.days : [])) if (d.fecha >= day) semana.push({
+        fecha: d.fecha, tipo: d.tipo, titulo: d.titulo || (R.kinds[d.tipo] || R.kinds.otro)[0], km: d.km || 0,
+        pasos: (d.pasos || []).slice(0, 12), ...(d.garmin ? { garmin: d.garmin } : {})
+      });
+    }
+  }
+  return {
+    fecha: day,
+    comida: {
+      meta: r(T.cal), consumido: r(t.cal), restantes: r(T.cal - t.cal),
+      proteina: { g: r(t.p), meta: r(T.protein) }, carbos: { g: r(t.c), meta: r(T.carbs) }, grasa: { g: r(t.f), meta: r(T.fat) },
+      comidas
+    },
+    peso: wk ? { kg: w[wk], fecha: wk } : null,
+    entreno,
+    semana
+  };
+}
+
+const syncEl = document.getElementById("vfSync"), syncTxt = document.getElementById("vfSyncTxt");
+function syncState(cls, txt, title) { syncEl.className = "vf-sync" + (cls ? " " + cls : ""); syncTxt.textContent = txt; syncEl.title = title || txt; }
+let mcp, timer = null, sending = false, again = false;
+async function send() {
+  if (sending) { again = true; return; }
+  const s = buildSummary(); if (!s) return;
+  const body = JSON.stringify(s);
+  if (body === ls.get("vf-last-sent") && ls.get("vf-last-day") === s.fecha) { syncState("ok", "Reloj al día"); return; }
+  if (mcp === undefined) { try { mcp = await window.claude.use("mcp"); } catch (e) { mcp = null; } }
+  if (!mcp) { syncState("err", "Reloj sin conectar", "Agrega el conector " + BRIDGE + " en claude.ai para enviar tu día al reloj."); return; }
+  sending = true; syncState("", "Enviando…");
+  try {
+    await mcp.callTool(BRIDGE, BRIDGE_TOOL, { resumen: s });
+    ls.set("vf-last-sent", body); ls.set("vf-last-day", s.fecha);
+    syncState("ok", "Reloj " + new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }), "Último envío al reloj");
+  } catch (e) {
+    const code = e && e.code ? e.code : "";
+    syncState("err", code === "server_not_connected" ? "Reloj sin conectar" : "Reloj: no se envió", "No se pudo enviar al reloj" + (code ? " (" + code + ")" : "") + ". Se reintenta con el próximo cambio.");
+  }
+  sending = false;
+  if (again) { again = false; VF.changed(); }
+}
+VF.changed = () => { clearTimeout(timer); timer = setTimeout(send, 3000); };
+syncEl.onclick = () => { ls.set("vf-last-sent", ""); send(); };
+VF.start = () => { VF.changed(); };
+}
+</script>
+<!--APPS-->
+</body>
+</html>
