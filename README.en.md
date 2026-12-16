@@ -11,4 +11,6 @@ It's made of three parts: a **bridge** on Vercel (an MCP connector + an API for 
 
 The step-by-step guides are in Spanish in [`docs/`](docs/); the commands and code work the same in any language. Start with `./scripts/instalar.sh`.
 
+Only the watch app is brand-specific. Apple Watch (WorkoutKit), Wear OS and Amazfit can run the same bridge with their own app; Coros and Suunto can receive workouts through the intervals.icu API. See [`docs/10-otras-marcas.md`](docs/10-otras-marcas.md).
+
 Not affiliated with Garmin, Anthropic or OpenAI. Not medical or nutritional advice. MIT license.

@@ -30,7 +30,7 @@ Un token por persona, cada resumen en `usuarios/<id>/resumen.json` y un ajuste e
 
 ## Construirlo con tu IA
 
-Este repositorio se hizo conversando con una IA. Para ampliarlo, abre el proyecto en una IA que pueda leer y editar archivos (Claude Code, Codex, Cursor…) y empieza con algo como:
+Para ampliarlo, abre el proyecto en una IA que pueda leer y editar archivos (Claude Code, Codex, Cursor…) y empieza con algo como:
 
 ```
 Lee README.md y docs/01-arquitectura.md para entender el proyecto.
@@ -39,7 +39,7 @@ el puente (puente/), en la app del reloj (reloj/) y en la app de Claude (app-cla
 y cómo lo voy a probar. Mantén el estilo del código y no subas secretos.
 ```
 
-Consejos que nos sirvieron:
+Recomendaciones:
 - **Prueba el puente con `npm test`** antes de desplegar; agrega una prueba por cada herramienta nueva.
 - **Compila el reloj a menudo** (`./reloj/build.sh`): Monkey C avisa de tipos en tiempo de compilación y los errores son claros.
 - **El simulador no prueba todo**: las descargas `.FIT` y `exitTo` hay que probarlas en el reloj real.
