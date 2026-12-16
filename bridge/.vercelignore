@@ -1,0 +1,4 @@
+.secrets.env
+.connector.txt
+.env*
+test

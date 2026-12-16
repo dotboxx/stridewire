@@ -42,7 +42,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Archivo",-ap
 <script>
 {
 /* Conector puente en Vercel. Debe llamarse igual que el conector que agregues en claude.ai. */
-const BRIDGE = window.VF_CONFIG.conectores.reloj, BRIDGE_TOOL = "guardar_resumen";
+const BRIDGE = window.VF_CONFIG.connectors.watch, BRIDGE_TOOL = "guardar_resumen";
 const APPS = ["macros", "running"];
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const ROUTED = new Set(["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click", "touchstart", "touchend"]);

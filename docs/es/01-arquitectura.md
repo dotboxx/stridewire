@@ -1,8 +1,10 @@
 # 1. Cómo está armado
 
+[English](../01-architecture.md) · **Español**
+
 ## Las tres piezas
 
-### El puente (`puente/`)
+### El puente (`bridge/`)
 Un proyecto de Vercel con tres funciones y un almacén Blob privado:
 
 | Ruta | Quién la llama | Qué hace |
@@ -12,11 +14,11 @@ Un proyecto de Vercel con tres funciones y un almacén Blob privado:
 | `GET /api/fit?id=…` | El reloj, al tocar un entreno | Genera al vuelo un archivo `.FIT` de entrenamiento con la librería oficial de Garmin (`@garmin/fitsdk`). |
 
 Archivos clave:
-- [`lib/store.js`](../puente/lib/store.js): leer y escribir JSON en Blob privado.
-- [`lib/fit.js`](../puente/lib/fit.js): pasos de entreno → `.FIT`. También entiende pasos escritos en texto ("Principal: 5 km en Z2, FC 125-140", "4x800 m a 4:40/km con 2 min de trote").
-- [`lib/entrenos.js`](../puente/lib/entrenos.js): qué entrenos ve el reloj (desde hoy; la fuerza y el descanso no).
+- [`lib/store.js`](../../bridge/lib/store.js): leer y escribir JSON en Blob privado.
+- [`lib/fit.js`](../../bridge/lib/fit.js): pasos de entreno → `.FIT`. También entiende pasos escritos en texto ("Principal: 5 km en Z2, FC 125-140", "4x800 m a 4:40/km con 2 min de trote").
+- [`lib/entrenos.js`](../../bridge/lib/entrenos.js): qué entrenos ve el reloj (desde hoy; la fuerza y el descanso no).
 
-### La app del reloj (`reloj/`)
+### La app del reloj (`watch/`)
 Un *widget* de Connect IQ en Monkey C:
 - **Glance**: "701 kcal restantes" y una fila `P 70/160  C 30/200  G 20/60` con barritas.
 - **Pantalla de macros**: anillo de calorías, lo que queda y tres columnas de macros.
@@ -25,12 +27,12 @@ Un *widget* de Connect IQ en Monkey C:
 
 El reloj no tiene internet propio: `makeWebRequest` sale por **Garmin Connect en tu celular** vía Bluetooth.
 
-### La app de Claude (`app-claude/`)
+### La app de Claude (`claude-app/`)
 Vida Fit junta dos apps en una página:
 - **Comida**: registro con fotos o texto, coach que propone porciones, metas que se ajustan por semana y por entreno.
 - **Running**: datos de Garmin (con un conector de Garmin), coach que arma el plan semanal y lo deja listo para el reloj.
 
-Cada vez que cambia tu día, la página llama `guardar_resumen` del conector. Técnicamente, cada app vive en su propio *shadow DOM* para que sus estilos no choquen; [`build.mjs`](../app-claude/build.mjs) las une.
+Cada vez que cambia tu día, la página llama `guardar_resumen` del conector. Técnicamente, cada app vive en su propio *shadow DOM* para que sus estilos no choquen; [`build.mjs`](../../claude-app/build.mjs) las une.
 
 ## El flujo de un entreno
 

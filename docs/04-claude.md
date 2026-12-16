@@ -1,48 +1,50 @@
-# 4. Conectar Claude
+# 4. Connect Claude
 
-Claude es la experiencia completa: la app **Vida Fit** dentro de Claude manda tu día al reloj sola, y en cualquier chat puedes pedir entrenos.
+**English** · [Español](es/04-claude.md)
 
-## 1. Agregar el conector
-1. Abre `puente/.conector.txt` (lo creó el script). Tiene el nombre y la URL: `https://<tu-puente>.vercel.app/mcp/<MCP_TOKEN>`.
-2. En [claude.ai](https://claude.ai): **Configuración → Conectores → Agregar conector personalizado**.
-3. Nombre: **Puente Reloj** (o el que pusiste en `app-claude/config.js` → `conectores.reloj`). URL: la de tu archivo.
-4. Guarda. No pide inicio de sesión: la seguridad está en el token de la URL, así que **no compartas esa URL**.
+Claude is the full experience: the **Vida Fit** app inside Claude sends your day to the watch automatically, and in any chat you can ask for workouts.
 
-Pruébalo en un chat nuevo: *"Usa Puente Reloj y dime qué entrenos tengo en el reloj"*. Claude llamará `ver_entrenos`.
+## 1. Add the connector
+1. Open `bridge/.connector.txt` (created by the script). It holds the name and URL: `https://<your-bridge>.vercel.app/mcp/<MCP_TOKEN>`.
+2. On [claude.ai](https://claude.ai): **Settings → Connectors → Add custom connector**.
+3. Name: **Stridewire** (or whatever you set in `claude-app/config.js` → `connectors.watch`). URL: the one from your file.
+4. Save. It doesn't ask you to sign in: the security is the token in the URL, so **don't share that URL**.
 
-## 2. Pedir entrenos desde cualquier chat
-> Mándame al reloj para mañana unas series: calentamiento 10 min suave, 6×400 m a 4:30/km con 90 s de trote, y 10 min de enfriamiento.
+Try it in a new chat: *"Use Stridewire and tell me which workouts are on my watch"*. Claude will call `ver_entrenos`.
 
-Claude llama `enviar_entreno` y el entreno aparece en el reloj, en **Entrenos**. Más ejemplos en [07-entrenos.md](07-entrenos.md).
+## 2. Ask for workouts from any chat
+> Send to my watch for tomorrow: 10 min easy warm-up, 6×400 m at 4:30/km with 90 s jog recoveries, and a 10 min cool-down.
 
-## 3. Publicar la app Vida Fit (opcional, recomendado)
+Claude calls `enviar_entreno` and the workout appears on the watch under **Entrenos**. More examples in [07-workouts.md](07-workouts.md).
 
-### Configurar
-Edita [`app-claude/config.js`](../app-claude/config.js): tus metas de comida, zona horaria, lo que los coaches deben saber de ti y el nombre exacto de tus conectores. Luego:
+## 3. Publish the Vida Fit app (optional, recommended)
+
+### Configure
+Edit [`claude-app/config.js`](../claude-app/config.js): your food targets, time zone, what the coaches should know about you, and the exact names of your connectors. Then:
 
 ```bash
-node app-claude/build.mjs     # genera app-claude/vida-fit.html
+node claude-app/build.mjs     # writes claude-app/vida-fit.html
 ```
 
-### Publicar en Claude
-Los artifacts que usan datos guardados, conectores y el modelo necesitan que Claude **declare esas capacidades** al publicarlos. La forma más simple:
+### Publish in Claude
+Artifacts that use stored data, connectors and the model need Claude to **declare those capabilities** when publishing them. The simplest way:
 
-1. Abre un chat nuevo en Claude y adjunta `app-claude/vida-fit.html`.
-2. Escribe:
-   > Publica este archivo tal cual como un artifact llamado "Vida Fit". Declara estas capacidades: `db`, `sample` con imágenes, y `mcp` con los servidores "Puente Reloj" (herramienta `guardar_resumen`) y "Garmin" (herramientas `get_activities`, `get_activity_details`, `get_activity_route`, `get_daily_summary`, `get_sleep`, `get_hrv`, `get_heart_rate`, `get_user_metrics`). No cambies el código.
-3. Abre el artifact. La primera vez te pedirá permiso para usar el conector y el modelo: acepta.
+1. Open a new chat in Claude and attach `claude-app/vida-fit.html`.
+2. Write:
+   > Publish this file as is as an artifact called "Vida Fit". Declare these capabilities: `db`, `sample` with images, and `mcp` with the servers "Stridewire" (tool `guardar_resumen`) and "Garmin" (tools `get_activities`, `get_activity_details`, `get_activity_route`, `get_daily_summary`, `get_sleep`, `get_hrv`, `get_heart_rate`, `get_user_metrics`). Don't change the code.
+3. Open the artifact. The first time it will ask for permission to use the connector and the model: accept.
 
-Si usas **Claude Code** con el servidor de artifacts, puedes pedirle lo mismo desde la terminal.
+If you use **Claude Code** with the artifacts server, you can ask the same from the terminal.
 
-Arriba a la derecha verás el estado: *"Reloj 14:32"* significa que el último envío llegó.
+At the top right you'll see the sync status: *"Reloj 14:32"* means the last update reached the bridge.
 
-### El panel de Running necesita datos de Garmin
-La pestaña **Running** lee tus actividades, sueño y HRV a través de un **conector MCP de Garmin** (nombre en `config.js` → `conectores.garmin`). Garmin no ofrece uno oficial para personas; hay servidores MCP de la comunidad (busca "garmin mcp" en GitHub) que usan la API no oficial de Garmin Connect con tu usuario. Revisa bien cualquier servidor antes de darle tus credenciales.
+### The Running tab needs Garmin data
+The **Running** tab reads your activities, sleep and HRV through a **Garmin MCP connector** (name in `config.js` → `connectors.garmin`). Garmin doesn't offer an official one for individuals; there are community MCP servers (search "garmin mcp" on GitHub) that use Garmin Connect's unofficial API with your login. Review any server carefully before giving it your credentials.
 
-- Si tu servidor usa **otros nombres de herramientas**, ajústalos en `fuente/running.html` (busca `garminTool(`).
-- **Sin conector de Garmin**, Comida, el reloj y el plan semanal siguen funcionando; solo faltan las gráficas y las recomendaciones basadas en tus datos.
+- If your server uses **different tool names**, adjust them in `fuente/running.html` (search for `garminTool(`).
+- **Without a Garmin connector**, Food, the watch and the weekly plan still work; you only lose the charts and the data-driven advice.
 
-## Lo que pasa por detrás
-- Cada cambio en tu día (comida, peso, plan) espera 3 segundos y llama `guardar_resumen` con un resumen corto. Si no cambió nada, no envía.
-- Cuando el coach de Running arma una semana, cada sesión de carrera trae `pasos_reloj` (pasos estructurados) para que el reloj los descargue exactos.
-- Las metas de Comida suben en días de calidad o tirada larga y bajan en descansos, sin cambiar el total de la semana (`config.js` → `ajustePorEntreno`).
+## What happens behind the scenes
+- Each change to your day (food, weight, plan) waits 3 seconds and calls `guardar_resumen` with a short summary. If nothing changed, nothing is sent.
+- When the Running coach builds a week, each run session carries `pasos_reloj` (structured steps) so the watch downloads them exactly.
+- Food targets rise on interval or long-run days and drop on rest days, keeping the weekly total (`config.js` → `trainingBoost`).

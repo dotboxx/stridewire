@@ -563,10 +563,10 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;font-size:12px;color:v
 <script>
 {
 /* ================= configuración ================= */
-const SERVER = window.VF_CONFIG.conectores.garmin;
+const SERVER = window.VF_CONFIG.connectors.garmin;
 const GOAL_KM = 21.1;
-const TZ = window.VF_CONFIG.zonaHoraria;
-const PROFILE = window.VF_CONFIG.perfilRunning.join("\n") + "\nZona horaria: " + TZ + ".";
+const TZ = window.VF_CONFIG.timeZone;
+const PROFILE = window.VF_CONFIG.runningProfile.join("\n") + "\nZona horaria: " + TZ + ".";
 
 /* ================= utilidades ================= */
 const $ = id => document.getElementById(id);

@@ -1,8 +1,8 @@
 {
-  "name": "reloj-ia-puente",
+  "name": "stridewire-bridge",
   "version": "1.0.0",
   "type": "module",
-  "description": "Puente entre la app Vida Fit de Claude y el reloj Garmin",
+  "description": "Bridge between AI assistants and a Garmin watch: MCP connector, watch API and FIT workout builder",
   "engines": {
     "node": ">=20"
   },

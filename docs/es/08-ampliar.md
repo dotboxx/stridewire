@@ -1,5 +1,7 @@
 # 8. Ampliarlo: esto es solo el comienzo
 
+[English](../08-extending.md) · **Español**
+
 La parte valiosa no es la app de calorías: es que **tu IA puede escribir en tu reloj y tu reloj puede pedirle cosas a tu IA**. Con eso puedes construir mucho más. Algunas ideas, de más fácil a más ambiciosa:
 
 ## Ideas
@@ -35,13 +37,13 @@ Para ampliarlo, abre el proyecto en una IA que pueda leer y editar archivos (Cla
 ```
 Lee README.md y docs/01-arquitectura.md para entender el proyecto.
 Quiero agregar <tu idea>. Antes de escribir código, propón qué cambia en
-el puente (puente/), en la app del reloj (reloj/) y en la app de Claude (app-claude/),
+el puente (bridge/), en la app del reloj (watch/) y en la app de Claude (claude-app/),
 y cómo lo voy a probar. Mantén el estilo del código y no subas secretos.
 ```
 
 Recomendaciones:
 - **Prueba el puente con `npm test`** antes de desplegar; agrega una prueba por cada herramienta nueva.
-- **Compila el reloj a menudo** (`./reloj/build.sh`): Monkey C avisa de tipos en tiempo de compilación y los errores son claros.
+- **Compila el reloj a menudo** (`./watch/build.sh`): Monkey C avisa de tipos en tiempo de compilación y los errores son claros.
 - **El simulador no prueba todo**: las descargas `.FIT` y `exitTo` hay que probarlas en el reloj real.
 - **Los esquemas de herramientas no pueden anidar más de 8 niveles** en los artifacts de Claude; si el coach deja de responder con un error así, aplana el esquema.
 - Garmin limita el segundo plano a **una vez cada 15 minutos**: diseña pensando en eso.

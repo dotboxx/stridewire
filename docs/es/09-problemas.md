@@ -1,11 +1,13 @@
 # 9. Solución de problemas
 
+[English](../09-troubleshooting.md) · **Español**
+
 ## El reloj
 | Ves | Qué pasa | Qué hacer |
 |---|---|---|
 | *Esperando datos* | El reloj nunca recibió un resumen. | Abre la app de Claude o manda uno con `guardar_resumen`. Revisa que Garmin Connect esté abierto en el celular con Bluetooth. |
 | *Registra algo hoy* | El resumen es de otro día. | Registra algo hoy en Vida Fit. |
-| *Token incorrecto* | El `WATCH_TOKEN` del reloj no coincide con el de Vercel. | Recompila con `./reloj/build.sh paquete` y sube una versión nueva, o corrige el token en los ajustes de la app en Garmin Connect. |
+| *Token incorrecto* | El `WATCH_TOKEN` del reloj no coincide con el de Vercel. | Recompila con `./watch/build.sh package` y sube una versión nueva, o corrige el token en los ajustes de la app en Garmin Connect. |
 | *Sin conexión al celular* | Bluetooth o Garmin Connect cerrados. | Abre Garmin Connect y sincroniza. |
 | *Error -402 / -403* al descargar | Respuesta muy grande o sin memoria. | Revisa que el entreno no tenga decenas de pasos. |
 | *Error 404* al descargar | El entreno ya no existe (cambió el plan). | Sal y entra a la app para refrescar la lista. |
@@ -28,7 +30,7 @@
 
 ## Ver qué guarda el puente
 ```bash
-set -a; . puente/.secretos.env; set +a
-curl -s "$URL_PUENTE/api/reloj" -H "authorization: Bearer $WATCH_TOKEN" | python3 -m json.tool
+set -a; . bridge/.secrets.env; set +a
+curl -s "$BRIDGE_URL/api/reloj" -H "authorization: Bearer $WATCH_TOKEN" | python3 -m json.tool
 ```
 Y los registros en *Vercel → proyecto → Logs*.

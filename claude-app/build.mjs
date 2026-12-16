@@ -1,4 +1,4 @@
-// Arma vida-fit.html a partir de las dos apps (fuente/*.html) y tu config.js.
+// Builds vida-fit.html from the two apps (fuente/*.html) and your config.js.
 // Cada app vive en su propio shadow root: mismo código, mismos datos, sin choques de CSS ni de JS.
 // Uso: node vida-fit/build.mjs
 import { readFileSync, writeFileSync } from "node:fs";

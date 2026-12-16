@@ -809,7 +809,7 @@ nav.bottom{display:none!important}
 
 <script>
 const VFC=window.VF_CONFIG;
-const GOALS={cal:VFC.metas.kcal,protein:VFC.metas.proteina,carbs:VFC.metas.carbos,fat:VFC.metas.grasa,water:VFC.metas.aguaLitros};
+const GOALS={cal:VFC.goals.kcal,protein:VFC.goals.protein,carbs:VFC.goals.carbs,fat:VFC.goals.fat,water:VFC.goals.waterLiters};
 const MEALS=[
   {id:"desayuno",label:"Desayuno",color:"var(--m1)",icon:'<path d="M17 18a5 5 0 0 0-10 0"/><path d="M2 18h20"/><path d="M12 3v3"/><path d="m4.9 8.9 2 2"/><path d="m19.1 8.9-2 2"/>'},
   {id:"almuerzo",label:"Almuerzo",color:"var(--m2)",icon:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1 1M17.4 17.4l1 1M18.4 5.6l-1 1M6.6 17.4l-1 1"/>'},
@@ -1014,13 +1014,13 @@ function render(){
 /* ===== balance semanal (lunes a domingo) =====
    Lo que te pasaste o te faltó en los días anteriores de la semana se reparte en los días que quedan.
    La proteína no se toca; el ajuste sale de carbos y grasa. Tope de ±300 kcal por día. Días sin registro no cuentan. */
-const MAX_SHIFT=300, FAT_MIN=VFC.grasaMin, FAT_MAX=VFC.grasaMax;
+const MAX_SHIFT=300, FAT_MIN=VFC.fatMin, FAT_MAX=VFC.fatMax;
 function weekKeys(k){ const b=parseKey(k), dow=(b.getDay()+6)%7; return Array.from({length:7},(_,i)=>key(new Date(b.getTime()+(i-dow)*864e5))); }
 /* ===== ajuste por entreno =====
    El plan de Running dice qué días piden más comida. El total de la semana no cambia (7 × la meta):
    lo que se suma en los días de entreno se resta en los de descanso (hasta 250 kcal cada uno) y lo que
    falte se reparte entre los 7 días. Todo sale de carbos; la proteína y la grasa no se tocan. */
-const TRAIN_BONUS=VFC.ajustePorEntreno, TRAIN_LBL={largo:"tirada larga", calidad:"calidad", rodaje:"rodaje", otro:"entreno", fuerza:"fuerza"};
+const TRAIN_BONUS=VFC.trainingBoost, TRAIN_LBL={largo:"tirada larga", calidad:"calidad", rodaje:"rodaje", otro:"entreno", fuerza:"fuerza"};
 let trainCache={sig:"",map:{}};
 function trainWeek(wk){
   const R=window.VF&&VF.api&&VF.api.running;
@@ -1456,7 +1456,7 @@ function rulesTurn(){
   const now=new Date();
   return "Eres el coach de nutrición dentro de la app de rastreo del usuario. Responde SIEMPRE con un único objeto JSON y nada más:\n"
   +'{"reply": string, "proposal": null | {"day": "hoy"|"manana", "replace": boolean, "meal": "desayuno"|"almuerzo"|"cena"|"snacks", "items": [{"name": string, "portion": string, "food": string|null, "grams": number|null, "units": number|null, "cal": integer, "p": integer, "c": integer, "f": integer}]}'+FOODS_SCHEMA+'}\n\n'
-  +"PLAN: "+GOALS.cal+" kcal, proteína "+GOALS.protein+" g, carbohidratos "+GOALS.carbs+" g, grasa "+GOALS.fat+" g. "+pesoTxt()+" "+VFC.perfilComida+"\n"
+  +"PLAN: "+GOALS.cal+" kcal, proteína "+GOALS.protein+" g, carbohidratos "+GOALS.carbs+" g, grasa "+GOALS.fat+" g. "+pesoTxt()+" "+VFC.foodProfile+"\n"
   +"DÍA QUE SE REGISTRA: "+parseKey(view).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+". Hora actual: "+now.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+".\n"
   +"YA REGISTRADO ESE DÍA:\n"+logged+"\n"
   +foodsTxt()
@@ -1483,7 +1483,7 @@ function prepRulesTurn(){
   const ap=activePrep();
   return "Eres el coach de nutrición dentro de la app de rastreo del usuario y ahora le ayudas a planear un meal prep (comida que cocina de una vez para varios días). Responde SIEMPRE con un único objeto JSON y nada más:\n"
   +'{"reply": string, "plan": null | {"name": string, "days": integer, "meals": [{"meal": "desayuno"|"almuerzo"|"cena"|"snacks", "items": [{"name": string, "total": string, "portion": string, "food": string|null, "grams": number|null, "units": number|null, "cal": integer, "p": integer, "c": integer, "f": integer}]}], "time": string, "steps": [string]}'+FOODS_SCHEMA+'}\n\n'
-  +"OBJETIVOS DIARIOS: "+GOALS.cal+" kcal, proteína "+GOALS.protein+" g, carbohidratos "+GOALS.carbs+" g, grasa "+GOALS.fat+" g. "+pesoTxt()+" "+VFC.perfilComida+"\n"
+  +"OBJETIVOS DIARIOS: "+GOALS.cal+" kcal, proteína "+GOALS.protein+" g, carbohidratos "+GOALS.carbs+" g, grasa "+GOALS.fat+" g. "+pesoTxt()+" "+VFC.foodProfile+"\n"
   +(ap?"MEAL PREP ACTIVO AHORA: "+ap.name+", "+ap.days+" días. "+ap.meals.map(m=>mealLabel(m.meal)+": "+m.items.map(i=>i.name+" "+i.portion+(i.total?" (total "+i.total+")":"")).join(", ")).join(". ")+".\n":"")
   +"\nCÓMO TRABAJAR:\n"
   +"- Él te dice qué quiere cocinar, cuánto y para cuántos días. Si no dice qué comidas cubre o cuántos días, asume lo razonable (por ejemplo almuerzo para 5 días) y dilo en una frase.\n"

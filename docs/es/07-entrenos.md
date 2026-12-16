@@ -1,5 +1,7 @@
 # 7. Entrenos al reloj
 
+[English](../07-workouts.md) · **Español**
+
 ## Formato de los pasos
 
 Cada paso es un objeto:

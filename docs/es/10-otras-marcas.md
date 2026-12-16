@@ -1,5 +1,7 @@
 # 10. Otras marcas de reloj
 
+[English](../10-other-brands.md) · **Español**
+
 Hoy el proyecto trae la app para **Garmin**, pero solo la app del reloj depende de la marca. El puente, el conector MCP y las IAs funcionan con cualquier reloj: para otra marca basta escribir otra app que lea `GET /api/reloj` (el resumen) y, si se puede, convierta los pasos de los entrenos al formato de esa marca.
 
 ```

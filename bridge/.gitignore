@@ -1,5 +1,5 @@
-.secretos.env
-.conector.txt
+.secrets.env
+.connector.txt
 .env*
 !.env.example
 .vercel

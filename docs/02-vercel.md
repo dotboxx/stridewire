@@ -1,74 +1,76 @@
-# 2. Instalar el puente en Vercel
+# 2. Deploy the bridge on Vercel
 
-Tiempo: unos 5 minutos. Costo: **gratis** (plan Hobby de Vercel).
+**English** · [Español](es/02-vercel.md)
 
-## Antes de empezar
+Time: about 5 minutes. Cost: **free** (Vercel Hobby plan).
 
-- [Node.js 20 o superior](https://nodejs.org)
-- `openssl` y `python3` (vienen en Linux y macOS; en Windows usa WSL)
-- Una cuenta en [vercel.com](https://vercel.com) (puedes entrar con GitHub)
+## Before you start
 
-## Opción A: con el script (recomendado)
+- [Node.js 20 or later](https://nodejs.org)
+- `openssl` and `python3` (included on Linux and macOS; on Windows use WSL)
+- An account at [vercel.com](https://vercel.com) (you can sign in with GitHub)
+
+## Option A: with the script (recommended)
 
 ```bash
-git clone https://github.com/dotboxx/reloj-ia.git
-cd reloj-ia
-./scripts/instalar.sh mi-puente-reloj
+git clone https://github.com/dotboxx/stridewire.git
+cd stridewire
+./scripts/setup.sh my-stridewire
 ```
 
-El script:
-1. Genera `MCP_TOKEN` y `WATCH_TOKEN` en `puente/.secretos.env` (permisos 600, ignorado por git).
-2. Te pide iniciar sesión en Vercel si hace falta (se abre el navegador).
-3. Crea el proyecto, un **almacén Blob privado** conectado a él y sube los tokens como variables cifradas.
-4. Despliega y prueba que responda.
-5. Escribe la URL del conector en `puente/.conector.txt`.
-6. Prepara la app del reloj: un ID propio en `reloj/manifest.xml` y tu clave de desarrollador en `~/.ciq/developer_key.der`.
+The script:
+1. Generates `MCP_TOKEN` and `WATCH_TOKEN` in `bridge/.secrets.env` (mode 600, ignored by git).
+2. Asks you to log in to Vercel if needed (a browser opens).
+3. Creates the project, a **private Blob store** connected to it, and uploads the tokens as encrypted variables.
+4. Deploys and checks that it answers.
+5. Writes the connector URL to `bridge/.connector.txt`.
+6. Prepares the watch app: its own ID in `watch/manifest.xml` and your developer key at `~/.ciq/developer_key.der`.
 
-> **Guarda bien `~/.ciq/developer_key.der`.** Garmin firma tus actualizaciones con esa clave; si la pierdes, tendrás que crear la app de nuevo.
+> **Keep `~/.ciq/developer_key.der` safe.** Garmin signs your updates with it; if you lose it you'll have to create the app again.
 
-## Opción B: a mano
+## Option B: by hand
 
 ```bash
-cd puente
+cd bridge
 npm install
 npx vercel login
-npx vercel link --yes --project mi-puente-reloj
+npx vercel link --yes --project my-stridewire
 
-# almacén privado (crea BLOB_READ_WRITE_TOKEN en el proyecto)
-npx vercel blob create-store mi-puente-reloj --access private --environment production --yes
+# private store (adds BLOB_READ_WRITE_TOKEN to the project)
+npx vercel blob create-store my-stridewire --access private --environment production --yes
 
 # tokens
-openssl rand -hex 24   # cópialo como MCP_TOKEN
-openssl rand -hex 24   # cópialo como WATCH_TOKEN
+openssl rand -hex 24   # copy it as MCP_TOKEN
+openssl rand -hex 24   # copy it as WATCH_TOKEN
 npx vercel env add MCP_TOKEN production --sensitive
 npx vercel env add WATCH_TOKEN production --sensitive
 
 npx vercel deploy --prod
 ```
 
-Luego crea `puente/.secretos.env`:
+Then create `bridge/.secrets.env`:
 ```
 MCP_TOKEN=...
 WATCH_TOKEN=...
-URL_PUENTE=https://mi-puente-reloj.vercel.app
+BRIDGE_URL=https://my-stridewire.vercel.app
 ```
 
-## Comprobar
+## Check
 
 ```bash
-set -a; . puente/.secretos.env; set +a
-curl -s "$URL_PUENTE/api/reloj" -H "authorization: Bearer $WATCH_TOKEN"
-# {"ok":false,"ents":[]}   ← correcto: todavía no hay datos
-curl -s -o /dev/null -w '%{http_code}\n' "$URL_PUENTE/api/reloj"
-# 401                      ← correcto: sin token no entra nadie
+set -a; . bridge/.secrets.env; set +a
+curl -s "$BRIDGE_URL/api/reloj" -H "authorization: Bearer $WATCH_TOKEN"
+# {"ok":false,"ents":[]}   ← correct: no data yet
+curl -s -o /dev/null -w '%{http_code}\n' "$BRIDGE_URL/api/reloj"
+# 401                      ← correct: no token, no access
 ```
 
-Las pruebas locales (no tocan tu Vercel):
+Local tests (they don't touch your Vercel account):
 ```bash
-cd puente && npm test
+cd bridge && npm test
 ```
 
-## Notas
+## Notes
 
-- **¿Por qué Blob y no una base de datos?** Es lo único que el plan gratis de Vercel trae sin registrarse en otro servicio, y para un resumen diario sobra. Si prefieres Redis (Upstash) o Postgres, solo cambia [`lib/store.js`](../puente/lib/store.js).
-- **¿Otra plataforma?** El código usa funciones `GET`/`POST` estándar (Web `Request`/`Response`). Se adapta fácil a Cloudflare Workers, Deno Deploy o Netlify cambiando el almacenamiento.
+- **Why Blob and not a database?** It's the only storage the free Vercel plan includes without signing up for another service, and it's plenty for a daily summary. If you prefer Redis (Upstash) or Postgres, only [`lib/store.js`](../bridge/lib/store.js) changes.
+- **Another platform?** The code uses standard `GET`/`POST` handlers (Web `Request`/`Response`). It ports easily to Cloudflare Workers, Deno Deploy or Netlify by swapping the storage.

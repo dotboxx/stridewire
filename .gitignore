@@ -1,17 +1,17 @@
-# Secretos: nunca a GitHub
-.secretos.env
-.conector.txt
+# Secrets: never commit
+.secrets.env
+.connector.txt
 .env
 .env.*
 !.env.example
 *.der
 *.pem
 
-# Generados
+# Generated
 node_modules/
 .vercel/
-reloj/bin/
-reloj/resources/settings/properties.xml
-reloj/.manifest.build.xml
-reloj/.build.jungle
-app-claude/vida-fit.html
+watch/bin/
+watch/resources/settings/properties.xml
+watch/.manifest.build.xml
+watch/.build.jungle
+claude-app/vida-fit.html
