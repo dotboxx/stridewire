@@ -15,3 +15,5 @@ watch/resources/settings/properties.xml
 watch/.manifest.build.xml
 watch/.build.jungle
 claude-app/vida-fit.html
+*.orig
+*.rej
