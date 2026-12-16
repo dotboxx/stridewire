@@ -44,6 +44,12 @@ The **Running** tab reads your activities, sleep and HRV through a **Garmin MCP 
 - If your server uses **different tool names**, adjust them in `fuente/running.html` (search for `garminTool(`).
 - **Without a Garmin connector**, Food, the watch and the weekly plan still work; you only lose the charts and the data-driven advice.
 
+## Your strength routine
+In **Running → Entrenos**, the **"Tu rutina de fuerza"** card lets you set your gym split once: pick a preset (push/pull/legs 5 or 6 days, upper/lower, full body) or choose each day. From then on:
+- It appears automatically in every week's plan, even before the coach has planned the runs.
+- The coach knows it and only plans runs around it (no intervals or long run the day after legs; easy runs on gym days).
+- Food targets treat those days as strength days.
+
 ## What happens behind the scenes
 - Each change to your day (food, weight, plan) waits 3 seconds and calls `guardar_resumen` with a short summary. If nothing changed, nothing is sent.
 - When the Running coach builds a week, each run session carries `pasos_reloj` (structured steps) so the watch downloads them exactly.

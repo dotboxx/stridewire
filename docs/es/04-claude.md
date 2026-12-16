@@ -44,6 +44,12 @@ La pestaña **Running** lee tus actividades, sueño y HRV a través de un **cone
 - Si tu servidor usa **otros nombres de herramientas**, ajústalos en `fuente/running.html` (busca `garminTool(`).
 - **Sin conector de Garmin**, Comida, el reloj y el plan semanal siguen funcionando; solo faltan las gráficas y las recomendaciones basadas en tus datos.
 
+## Tu rutina de fuerza
+En **Running → Entrenos**, la tarjeta **"Tu rutina de fuerza"** te deja poner tu split de gimnasio una sola vez: eliges un modelo (push/pull/pierna de 5 o 6 días, torso/pierna, full body) o cada día a mano. Desde ahí:
+- Aparece sola en el plan de cada semana, aunque el coach todavía no haya armado las carreras.
+- El coach la conoce y solo planea las carreras alrededor (sin series ni tirada larga el día después de pierna; carreras suaves los días de gimnasio).
+- Las metas de comida cuentan esos días como días de fuerza.
+
 ## Lo que pasa por detrás
 - Cada cambio en tu día (comida, peso, plan) espera 3 segundos y llama `guardar_resumen` con un resumen corto. Si no cambió nada, no envía.
 - Cuando el coach de Running arma una semana, cada sesión de carrera trae `pasos_reloj` (pasos estructurados) para que el reloj los descargue exactos.

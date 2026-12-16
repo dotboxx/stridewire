@@ -63,11 +63,11 @@ VF.api.macros={
 {const _r=render; render=function(){ const out=_r.apply(this,arguments); VF.changed(); return out; };}
 `;
 const RUNNING_EXPORTS = `
-VF.api.running={ today:()=>today, plans:()=>plans, monday, kinds:KINDS };
+VF.api.running={ today:()=>today, plans:()=>allPlans(), monday, kinds:KINDS };
 {const _r=renderTab; let _sig=""; renderTab=function(){
   const out=_r.apply(this,arguments);
   // Si cambió el plan, Comida recalcula las metas por entreno
-  const sig=JSON.stringify(Object.keys(plans||{}).sort().map(k=>[k,plans[k]&&plans[k].createdAt]));
+  const sig=JSON.stringify(Object.keys(plans||{}).sort().map(k=>[k,plans[k]&&plans[k].createdAt]))+"|"+gym.join(",");
   if(sig!==_sig){ _sig=sig; if(VF.api.macros&&VF.api.macros.rerender) VF.api.macros.rerender(); }
   VF.changed(); return out; };}
 `;

@@ -10,6 +10,7 @@ Este repositorio es una implementación completa y funcionando de un **puente** 
 - **La IA crea entrenos y el reloj los ejecuta como entrenos nativos de Garmin**, con alertas de ritmo o zona de frecuencia cardiaca, aviso al cambiar de paso y series. El reloj descarga un archivo `.FIT` oficial generado por tu propio servidor, sin cables ni servicios de pago.
 - **Funciona desde cualquier chat**: "mándame al reloj unas series de 6×400 para mañana" y el entreno aparece en el reloj.
 - **Las apps comparten datos**: el plan de running sube la meta de comida los días de series o tirada larga y la baja en los descansos, sin cambiar el total semanal.
+- **La rutina de gimnasio se pone una sola vez**: eliges tu split de fuerza (push/pull/pierna, torso/pierna…) y aparece en el plan de cada semana; el coach de running arma las carreras alrededor.
 
 El proyecto está pensado como base. La pieza central es el puente: una vez que la IA puede escribir en el reloj y el reloj puede pedirle datos a la IA, se pueden construir muchas más funciones. Ver [docs/08-ampliar.md](docs/es/08-ampliar.md).
 

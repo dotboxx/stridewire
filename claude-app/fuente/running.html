@@ -422,6 +422,13 @@ table.splits th:first-child,table.splits td:first-child{text-align:left}
 .pdet ol{margin:10px 0;padding-left:20px;color:var(--ink)}
 .pdet li{margin-bottom:4px}
 .pfoot{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.gymline{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.gymline b{color:var(--ink-3);font-weight:600;margin-right:2px}
+.gympre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.gymgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.gymgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.gymgrid select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:7px 6px;min-height:36px}
+@media (max-width:640px){.gymgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* sueño */
 .stage{display:flex;height:16px;border-radius:999px;overflow:hidden;margin:14px 0 10px;gap:2px}
@@ -784,7 +791,31 @@ const S = {};
 let plans = {}, planMode = "local";
 let tab = lsGet("run-tab") || "hoy";
 let selAct = null, actFilter = "todo", actShow = 25, showDetailOnly = false, detail = {};
-let selPlanDay = null, delArmed = false;
+let selPlanDay = null, delArmed = false, gymDraft = [];
+/* rutina de fuerza fija: lunes a domingo, "" = sin fuerza. Se guarda una vez y entra sola en cada semana */
+let gym = ["","","","","","",""], gymEdit = false;
+const GYM_OPTS = ["Push","Pull","Pierna","Torso","Full body","Brazos","Core"];
+const GYM_PRESETS = [["Push/Pull/Pierna · 5 días",["Push","Pull","Pierna","Push","Pull","",""]],["Push/Pull/Pierna · 6 días",["Push","Pull","Pierna","Push","Pull","Pierna",""]],["Torso/Pierna · 4 días",["Torso","Pierna","","Torso","Pierna","",""]],["Full body · 3 días",["Full body","","Full body","","Full body","",""]]];
+const hasGym = () => gym.some(Boolean);
+/* el plan de una semana con la rutina de fuerza puesta; si no hay plan guardado, solo la rutina */
+function planOf(mon){
+  const p = plans[mon];
+  if (!hasGym()) return p || null;
+  const runs = p ? p.days.filter(d => d.tipo !== "fuerza") : [];
+  const str = gym.map((g, j) => g ? {fecha: add(mon, j), tipo: "fuerza", titulo: "Fuerza: "+g, detalle: "Tu rutina fija de fuerza.", km: 0, pasos: [], fija: true} : null).filter(Boolean);
+  const days = runs.concat(str).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.tipo === "fuerza") - (b.tipo === "fuerza"));
+  return p ? {...p, days} : {semana: mon, resumen: "", days, soloFuerza: true, createdAt: 0};
+}
+function allPlans(){
+  const out = {}; for (const k of Object.keys(plans)) out[k] = planOf(k);
+  if (hasGym()) for (const k of [monday(today), add(monday(today), 7)]) if (!out[k]) out[k] = planOf(k);
+  return out;
+}
+async function saveGym(g){
+  gym = g.map(x => String(x || "").slice(0, 20));
+  if (planMode === "db") { try { await db.doc("config/fuerza").set({dias: gym, at: Date.now()}); } catch(e) { showBanner("No se pudo guardar tu rutina. Vuelve a intentarlo."); } }
+  else lsSet("run-gym", JSON.stringify(gym));
+}
 
 const queries = () => ({
   actsA:  ["get_activities",   {start_date: add(today, -59), end_date: today, limit: 100}],
@@ -950,7 +981,7 @@ function viewHoy(){
 function heroCard(){
   const rk = ["days", "sleep", "hrv"], some = rk.some(ready), fail = !some && rk.every(k => S[k] && S[k].err);
   const hr = Number(new Date().toLocaleTimeString("en-GB", {timeZone: TZ, hour: "2-digit"}).slice(0, 2)), hi = hr < 12 ? "Buenos días" : hr < 19 ? "Buenas tardes" : "Buenas noches";
-  const run = runs().find(x => x.date === today && hasRoute(x)) || null, plan = plans[monday(today)], sess = plan && plan.days.find(d => d.fecha === today);
+  const run = runs().find(x => x.date === today && hasRoute(x)) || null, plan = planOf(monday(today)), sess = plan && plan.days.find(d => d.fecha === today);
   let cls = "wait", title = fail ? "No pude leer tus datos" : "Leyendo tus datos…", why = fail ? S.days.err : "Un momento, los estoy trayendo de Garmin.", sigs = "";
   if (some) {
     const {day, night, h: hv, bb, flags} = readiness(), done = acts().filter(a => a.date === today && a.sec > 600);
@@ -1035,7 +1066,7 @@ function mountHero(run){
 
 /* ---- la semana de un vistazo ---- */
 function weekCard(){
-  const mon = monday(today), days = Array.from({length: 7}, (_, i) => add(mon, i)), all = acts().filter(a => a.date >= mon && a.date <= today), plan = plans[mon];
+  const mon = monday(today), days = Array.from({length: 7}, (_, i) => add(mon, i)), all = acts().filter(a => a.date >= mon && a.date <= today), plan = planOf(mon);
   const sum = k => all.reduce((t, a) => t + a[k], 0), km = sumKm(mon, today), prev = sumKm(add(mon, -7), add(today, -7));
   const mx = Math.max(...days.map(d => all.filter(a => a.date === d).reduce((t, a) => t + a.sec, 0)), 3600);
   const cols = days.map(d => {
@@ -1175,8 +1206,21 @@ function maybeAutoInsight(){
 
 /* ---------- ENTRENOS ---------- */
 const isSplit = () => matchMedia("(min-width:1100px)").matches;
+function gymCard(){
+  const DN = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+  if (!gymEdit) {
+    const body = hasGym()
+      ? '<p class="gymline">'+gym.map((g, j) => g ? "<span><b>"+DN[j].slice(0, 3)+"</b> "+esc(g)+"</span>" : "").filter(Boolean).join("")+'</p><p class="muted" style="margin-top:8px">Aparece sola en el plan de cada semana y el coach arma las carreras alrededor.</p>'
+      : '<p class="muted">Dile a la app qué haces en el gimnasio y no tendrás que repetirlo cada semana.</p>';
+    return card("s12", "Tu rutina de fuerza", "", body+'<div class="pfoot"><button class="btn sec sm" id="gymEdit">'+(hasGym() ? "Cambiar rutina" : "Poner mi rutina")+"</button></div>");
+  }
+  const opts = v => '<option value="">Sin fuerza</option>'+GYM_OPTS.concat(v && !GYM_OPTS.includes(v) ? [v] : []).map(o => '<option'+(o === v ? " selected" : "")+">"+esc(o)+"</option>").join("");
+  return card("s12", "Tu rutina de fuerza", "", '<div class="gympre">'+GYM_PRESETS.map((x, i) => '<button class="chip" data-gympre="'+i+'">'+esc(x[0])+"</button>").join("")+"</div>"
+    + '<div class="gymgrid">'+DN.map((d, j) => '<label><span>'+d+'</span><select data-gymday="'+j+'">'+opts(gym[j])+"</select></label>").join("")+"</div>"
+    + '<div class="pfoot"><button class="btn sm" id="gymSave">Guardar rutina</button><button class="btn sec sm" id="gymCancel">Cancelar</button></div>');
+}
 function viewEntrenos(){
-  let h = '<div class="grid">' + planCard();
+  let h = '<div class="grid">' + planCard() + gymCard();
   const st = stateOf(["actsA"]);
   if (st) return h + card("s12", "Actividades", "", st) + "</div>";
   const all = acts(), F = {todo: () => true, correr: isRun, fuerza: a => typeOf(a)[1] === "str", otros: a => !isRun(a) && typeOf(a)[1] !== "str"};
@@ -1583,7 +1627,7 @@ async function loadDetail(id){
 /* ---- plan semanal ---- */
 const KINDS = {rodaje:["Rodaje","var(--vo2)"], largo:["Tirada larga","var(--fit)"], calidad:["Calidad","var(--load)"], fuerza:["Fuerza","var(--rec)"], descanso:["Descanso","var(--ink-3)"], otro:["Otro","var(--ink-3)"]};
 function planCard(){
-  const mon = monday(today), p = plans[mon];
+  const mon = monday(today), p = planOf(mon);
   if (!p) return card("s12", "Plan de la semana", "", '<p class="muted" style="margin-bottom:12px">Todavía no tienes plan para esta semana. Claude lo arma según cómo vienes, y cada sesión trae los pasos para copiarlos a Garmin Connect.</p><div><button class="btn" data-ask="Ármame el plan de esta semana según cómo vengo.">Armar mi semana con Claude</button></div>');
   const all = acts();
   const days = Array.from({length: 7}, (_, j) => add(mon, j)).map(f => {
@@ -1598,6 +1642,7 @@ function planCard(){
   const sel = selPlanDay != null ? p.days[+selPlanDay] : null;
   const det = sel ? '<div class="pdet"><h4>'+esc(sel.titulo || (KINDS[sel.tipo] || KINDS.otro)[0])+"</h4>"+esc(sel.detalle || "")
     + (sel.pasos && sel.pasos.length ? "<ol>"+sel.pasos.map(s => "<li>"+esc(s)+"</li>").join("")+'</ol><button class="btn sec sm" data-copy="'+esc(selPlanDay)+'">Copiar los pasos</button>' : "")+"</div>" : "";
+  if (p.soloFuerza) return card("s12", "Plan de la semana", "", '<p class="muted" style="margin-bottom:12px">Ya está tu rutina de fuerza. Falta la parte de carrera: Claude la arma alrededor de tus días de gimnasio.</p><div class="plan">'+days+"</div>"+det+'<div class="pfoot"><button class="btn" data-ask="Ármame el plan de carrera de esta semana según cómo vengo, respetando mi rutina de fuerza.">Armar mis carreras con Claude</button></div>');
   return card("s12", "Plan de la semana", "", (p.resumen ? '<p class="muted" style="margin-bottom:12px">'+esc(p.resumen)+"</p>" : "")+'<div class="plan">'+days+"</div>"+det
     + '<div class="pfoot"><button class="btn sec sm" data-ask="Quiero cambiar el plan de esta semana: " data-noauto="1">Cambiarlo con Claude</button><button class="btn sec sm'+(delArmed ? " danger" : "")+'" id="planDel">'+(delArmed ? "Confirmar: borrar el plan" : "Borrar el plan")+"</button></div>",
     esc(shortDate(mon))+" al "+esc(shortDate(add(mon, 6))));
@@ -1624,6 +1669,7 @@ async function initDb(){
   try { db = await window.claude.use("db"); } catch(e) { db = null; }
   if (!db) { try { plans = JSON.parse(lsGet("run-plans") || "{}") || {}; } catch(e) { plans = {}; } if (tab === "entrenos") renderTab(); return; }
   planMode = "db";
+  db.collection("config").onSnapshot(s => { const d = s.docs.find(x => x.id === "fuerza"), x = d ? d.data() : null; gym = (x && Array.isArray(x.dias) ? x.dias : []).slice(0, 7).concat(Array(7).fill("")).slice(0, 7); if (tab === "entrenos" || tab === "hoy") renderTab(); }, () => {});
   db.collection("plans").onSnapshot(s => { const p = {}; s.docs.forEach(d => { p[d.id] = d.data(); }); plans = p; if (tab === "entrenos" || tab === "hoy") renderTab(); }, () => {});
 }
 
@@ -1825,6 +1871,7 @@ function snapshot(){
   if (r.day && r.day.heart_rate) L.push("FC en reposo hoy: "+r.day.heart_rate.resting+".");
   if (ready("metrics")) { const v = S.metrics.data.vo2max && S.metrics.data.vo2max.running; if (v && v.latest) L.push("VO2 máx de carrera: "+v.latest.value+" ("+v.latest.date+")."); }
   const p = plans[mon];
+  if (hasGym()) L.push("RUTINA DE FUERZA FIJA (la eligió el usuario y la app la agrega sola a cada semana): "+gym.map((g, j) => g ? ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"][j]+" "+g : "").filter(Boolean).join(", ")+". No la cambies ni pongas sesiones de fuerza en proponer_plan_semana: planea solo las carreras alrededor de ella. Evita calidad o tirada larga el día después de pierna, y si hay que juntar carrera y fuerza el mismo día, que la carrera sea suave.");
   L.push(p ? "Plan guardado de esta semana: "+p.days.map(d => d.fecha+" "+d.tipo+" "+d.titulo+(d.km ? " "+d.km+" km" : "")).join("; ")+"." : "No hay plan guardado para esta semana.");
   return L.join("\n");
 }
@@ -1931,7 +1978,7 @@ function bindView(){
   v.querySelectorAll("[data-act]").forEach(b => { b.onclick = () => { selAct = b.dataset.act; showDetailOnly = true; renderTab(); if (!isSplit()) window.scrollTo(0, 0); }; });
   v.querySelectorAll("[data-pi]").forEach(b => { b.onclick = () => { selPlanDay = selPlanDay === b.dataset.pi ? null : b.dataset.pi; renderTab(); }; });
   v.querySelectorAll("[data-copy]").forEach(b => { b.onclick = () => {
-    const p = plans[monday(today)], d = p && p.days[+b.dataset.copy]; if (!d) return;
+    const p = planOf(monday(today)), d = p && p.days[+b.dataset.copy]; if (!d) return;
     const txt = (d.titulo || "")+"\n"+d.pasos.map((s, i) => (i+1)+". "+s).join("\n");
     try { navigator.clipboard.writeText(txt).then(() => { b.textContent = "Pasos copiados"; }, () => { b.textContent = "No se pudo copiar"; }); } catch(e) { b.textContent = "No se pudo copiar"; }
   }; });
@@ -1949,6 +1996,11 @@ function bindView(){
     if (!delArmed) { delArmed = true; renderTab(); setTimeout(() => { if (delArmed) { delArmed = false; if (tab === "entrenos") renderTab(); } }, 4000); return; }
     delArmed = false; deletePlan(monday(today));
   };
+  if ($("gymEdit")) $("gymEdit").onclick = () => { gymEdit = true; gymDraft = gym.slice(); renderTab(); };
+  if ($("gymCancel")) $("gymCancel").onclick = () => { gymEdit = false; renderTab(); };
+  v.querySelectorAll("[data-gymday]").forEach(s => { s.onchange = () => { gymDraft[+s.dataset.gymday] = s.value; }; });
+  v.querySelectorAll("[data-gympre]").forEach(b => { b.onclick = () => { gymDraft = GYM_PRESETS[+b.dataset.gympre][1].slice(); v.querySelectorAll("[data-gymday]").forEach(s => { s.value = gymDraft[+s.dataset.gymday]; }); }; });
+  if ($("gymSave")) $("gymSave").onclick = async () => { gymEdit = false; selPlanDay = null; await saveGym(gymDraft); renderTab(); };
   const ib = $("insBtn"); if (ib) ib.onclick = runInsight;
   v.querySelectorAll("[data-retry]").forEach(b => { b.onclick = () => { b.disabled = true; b.textContent = "Cargando…"; refresh(); }; });
   if (tab === "coach" && $("sendBtn") && !$("sendBtn").dataset.bound) {
@@ -1981,6 +2033,7 @@ setInterval(() => { const k = todayKey(); if (k !== today) { today = k; refresh(
 
 /* ================= arranque ================= */
 try { plans = JSON.parse(lsGet("run-plans") || "{}") || {}; } catch(e) { plans = {}; }
+try { const g = JSON.parse(lsGet("run-gym") || "null"); if (Array.isArray(g)) gym = g.slice(0, 7).concat(Array(7).fill("")).slice(0, 7); } catch(e) {}
 paintTheme(); paintTabs(); renderTab();
 (async () => {
   try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch(e) { mcp = null; }
