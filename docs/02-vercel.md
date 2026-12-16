@@ -11,7 +11,7 @@ Tiempo: unos 5 minutos. Costo: **gratis** (plan Hobby de Vercel).
 ## Opción A: con el script (recomendado)
 
 ```bash
-git clone https://github.com/<tu-usuario>/reloj-ia.git
+git clone https://github.com/dotboxx/reloj-ia.git
 cd reloj-ia
 ./scripts/instalar.sh mi-puente-reloj
 ```
