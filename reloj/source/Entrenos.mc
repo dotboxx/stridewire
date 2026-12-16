@@ -18,11 +18,23 @@ module Entrenos {
         return e instanceof Array ? e : [];
     }
 
+    // Algunos relojes no guardan entrenos descargados por apps
+    function puede() as Boolean {
+        return (Toybox has :PersistedContent) && (PersistedContent has :getAppWorkouts);
+    }
+
     function abrir() as Void {
         var ents = lista();
         menu = new WatchUi.Menu2({ :title => "Entrenos" });
         if (ents.size() == 0) {
             menu.addItem(new WatchUi.MenuItem("Sin entrenos", "Pide uno a Claude", "nada", {}));
+        } else if (!puede()) {
+            menu.addItem(new WatchUi.MenuItem("No se pueden bajar", "Este reloj no descarga entrenos", "nada", {}));
+            for (var i = 0; i < ents.size(); i++) {
+                var e = ents[i] as Dictionary;
+                var km = Datos.num(e["k"]);
+                menu.addItem(new WatchUi.MenuItem(e["t"] as String, km > 0 ? km + " km" : "Solo para ver", "nada", {}));
+            }
         } else {
             menu.addItem(new WatchUi.MenuItem("Descargar todos", "Los de la semana", "*", {}));
             for (var i = 0; i < ents.size(); i++) {
@@ -43,6 +55,7 @@ module Entrenos {
 
     // El entreno ya guardado en el reloj con ese nombre
     function buscarWorkout(nombre) {
+        if (!puede()) { return null; }
         var it = PersistedContent.getAppWorkouts();
         var w = it.next();
         while (w != null) {
@@ -61,7 +74,7 @@ module Entrenos {
     }
 
     function elegir(id) as Void {
-        if ("nada".equals(id)) { return; }
+        if ("nada".equals(id) || !puede()) { return; }
         if ("*".equals(id)) {
             var ents = lista();
             for (var i = 0; i < ents.size(); i++) {
